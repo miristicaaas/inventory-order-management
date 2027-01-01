@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Navigate, NavLink, Route, Routes } from 'react-router';
+import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { post } from './api';
 import { PERAN } from './format';
 import { DashboardPage } from './pages/DashboardPage';
@@ -14,7 +14,7 @@ import { useUser } from './session';
 import { setSession } from './sessionCache';
 
 const MENU = [
-  ['/', 'Dashboard'], ['/pesanan', 'Pesanan'], ['/produk', 'Produk'], ['/mutasi', 'Riwayat stok'], ['/laporan', 'Laporan'],
+  ['/', 'Dashboard'], ['/pesanan', 'Pesanan'], ['/produk', 'Produk'], ['/mutasi', 'Riwayat'], ['/laporan', 'Laporan'],
 ] as const;
 
 export function App() {
@@ -26,19 +26,18 @@ export function App() {
   });
 
   return (
-    <div className="shell">
+    <>
       <a className="skip" href="#isi">Langsung ke isi</a>
-      <aside>
-        <p className="brand">Inventaris <br />&amp; Pesanan</p>
+      <header className="topbar">
+        <Link className="wordmark" to="/">Inventaris</Link>
         <nav aria-label="Menu utama">
           {MENU.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         </nav>
         <div className="account">
-          <strong>{user.name}</strong>
-          <span>{PERAN[user.role]}</span>
-          <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>Keluar</button>
+          <span><strong>{user.name}</strong><small>{PERAN[user.role]}</small></span>
+          <button type="button" className="button small" onClick={() => logout.mutate()} disabled={logout.isPending}>Keluar</button>
         </div>
-      </aside>
+      </header>
       <main id="isi">
         <Routes>
           <Route path="/" element={<DashboardPage />} />
@@ -53,6 +52,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-    </div>
+    </>
   );
 }

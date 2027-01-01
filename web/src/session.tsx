@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { get } from './api';
-import { Spinner, Notice } from './components';
+import { Notice, Spinner } from './components';
 import { Login } from './pages/Login';
 import type { Role, User } from './types';
 

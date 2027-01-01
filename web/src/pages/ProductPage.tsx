@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { get, post } from '../api';
-import { Field, fieldError, FormError, Header, Modal, Notice, Select, Sku, Spinner } from '../components';
+import { Field, fieldError, FormError, Modal, Notice, Select, Sku, Spinner, useTitle } from '../components';
 import { angka, rupiah } from '../format';
+import { fieldColor, Pack } from '../Pack';
+import { isLow } from '../ProductCard';
 import { useCan } from '../session';
 import type { Page, Movement, Product, Single, WarehouseStock } from '../types';
 import { MovementTable } from './MovementsPage';
@@ -20,37 +22,46 @@ export function ProductPage() {
   const stocks = useQuery({ queryKey: ['products', id, 'stocks'], queryFn: () => get<{ data: WarehouseStock[] }>('stocks', { product_id: id }) });
   const movements = useQuery({ queryKey: ['products', id, 'movements'], queryFn: () => get<Page<Movement>>('stock-movements', { product_id: id }) });
 
-  if (product.isPending) return <Spinner />;
-  if (product.isError) return <Notice error={product.error} onRetry={() => product.refetch()} />;
+  useTitle(product.data?.data.name ?? 'Produk');
+
+  if (product.isPending) return <div className="page"><Spinner /></div>;
+  if (product.isError) return <div className="page"><Notice error={product.error} onRetry={() => product.refetch()} /></div>;
   const item = product.data.data;
 
-  return (
-    <>
-      <p className="crumb"><Link to="/produk">Produk</Link></p>
-      <Header title={item.name}>
-        {isAdmin && <button type="button" className="button" onClick={() => setDialog('edit')}>Ubah</button>}
-        {canMoveStock && <button type="button" className="button" onClick={() => setDialog('adjustment')}>Sesuaikan stok</button>}
-        {canMoveStock && <button type="button" className="button primary" onClick={() => setDialog('receipt')}>Catat barang masuk</button>}
-      </Header>
-      <p className="facts"><Sku>{item.sku}</Sku> {rupiah(item.price)} per {item.unit} · batas menipis {angka(item.reorder_level)} {item.unit}{!item.is_active && ' · nonaktif'}</p>
+  const low = isLow(item);
 
-      <section className="panel" aria-labelledby="per-gudang">
-        <h2 id="per-gudang">Stok per gudang</h2>
-        {stocks.data ? (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Gudang</th><th className="num">Fisik</th><th className="num">Dialokasikan</th><th className="num">Tersedia</th></tr></thead>
-              <tbody>
-                {stocks.data.data.map((row) => (
-                  <tr key={row.warehouse.id}><td>{row.warehouse.name}</td><td className="num">{angka(row.on_hand)}</td><td className="num">{angka(row.reserved)}</td><td className="num"><strong>{angka(row.available)}</strong></td></tr>
-                ))}
-              </tbody>
-            </table>
+  return (
+    <div className="page">
+      <div className="product">
+        <div className="product-image" style={{ background: fieldColor(item.sku) }}><Pack product={item} /></div>
+        <div className="product-info">
+          <p className="crumb"><Link to="/produk">Semua produk</Link></p>
+          <h1>{item.name}</h1>
+          <p className="price">{rupiah(item.price)} <span>per {item.unit}</span></p>
+          <p className="stock-count"><strong>{angka(item.available)}</strong> {item.unit} bisa dijual</p>
+          <p className={low ? 'stock-note low' : 'stock-note'}>{!item.is_active ? 'Produk ini nonaktif dan tidak bisa dipesan.' : low ? `Sudah menyentuh batas isi ulang, yaitu ${angka(item.reorder_level)} ${item.unit}.` : `Batas isi ulang ${angka(item.reorder_level)} ${item.unit}.`}</p>
+          <div className="actions">
+            {canMoveStock && <button type="button" className="button primary" onClick={() => setDialog('receipt')}>Catat barang masuk</button>}
+            {canMoveStock && <button type="button" className="button" onClick={() => setDialog('adjustment')}>Sesuaikan stok</button>}
+            {isAdmin && <button type="button" className="button" onClick={() => setDialog('edit')}>Ubah produk</button>}
           </div>
-        ) : stocks.isError ? <Notice error={stocks.error} /> : <Spinner />}
-      </section>
-      <section className="panel" aria-labelledby="riwayat">
-        <h2 id="riwayat">Riwayat stok terbaru</h2>
+          {stocks.data ? (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Gudang</th><th className="num">Fisik</th><th className="num">Dialokasikan</th><th className="num">Tersedia</th></tr></thead>
+                <tbody>
+                  {stocks.data.data.map((row) => (
+                    <tr key={row.warehouse.id}><td>{row.warehouse.name}</td><td className="num">{angka(row.on_hand)}</td><td className="num">{angka(row.reserved)}</td><td className="num"><strong>{angka(row.available)}</strong></td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : stocks.isError ? <Notice error={stocks.error} /> : <Spinner />}
+          <p className="sku-line">SKU <Sku>{item.sku}</Sku></p>
+        </div>
+      </div>
+      <section aria-labelledby="riwayat">
+        <h2 id="riwayat">Riwayat stok</h2>
         {movements.data ? <MovementTable rows={movements.data.data} hideProduct /> : movements.isError ? <Notice error={movements.error} /> : <Spinner />}
       </section>
 
@@ -58,7 +69,7 @@ export function ProductPage() {
       {(dialog === 'receipt' || dialog === 'adjustment') && stocks.data && (
         <StockForm kind={dialog} product={item} stocks={stocks.data.data} onClose={() => setDialog(null)} />
       )}
-    </>
+    </div>
   );
 }
 

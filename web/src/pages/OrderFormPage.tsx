@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { get, post, put } from '../api';
-import { Field, fieldError, FormError, Header, Notice, Select, Sku, Spinner } from '../components';
+import { Field, fieldError, FormError, Header, Notice, Select, Spinner } from '../components';
 import { angka, rupiah } from '../format';
+import { Thumb } from '../Pack';
 import type { Order, Page, Product, Single, Warehouse } from '../types';
 
 interface Line { product: Pick<Product, 'id' | 'sku' | 'name' | 'unit' | 'price'>; quantity: number }
@@ -14,8 +15,8 @@ export function OrderFormPage() {
   const order = useQuery({ queryKey: ['orders', Number(id)], queryFn: () => get<Single<Order>>(`orders/${id}`), enabled: id !== undefined });
 
   const error = warehouses.error ?? order.error;
-  if (error) return <Notice error={error} />;
-  if (!warehouses.data || (id && !order.data)) return <Spinner />;
+  if (error) return <div className="page"><Notice error={error} /></div>;
+  if (!warehouses.data || (id && !order.data)) return <div className="page"><Spinner /></div>;
   return <OrderForm key={id ?? 'baru'} warehouses={warehouses.data.data} order={order.data?.data} />;
 }
 
@@ -46,46 +47,40 @@ function OrderForm({ warehouses, order }: { warehouses: Warehouse[]; order?: Ord
     setLines((old) => old.map((line) => (line.product.id === productId ? { ...line, quantity } : line)));
 
   return (
-    <>
-      <p className="crumb"><Link to="/pesanan">Pesanan</Link></p>
+    <div className="page">
+      <p className="crumb"><Link to="/pesanan">Semua pesanan</Link></p>
       <Header title={order ? `Ubah ${order.number}` : 'Buat pesanan'} />
-      <form onSubmit={submit} className="panel order-form">
-        <div className="row">
+      <form onSubmit={submit} className="order">
+        <div>
+          <ProductPicker warehouseId={warehouseId} chosen={lines.map((line) => line.product.id)} onPick={(product) => setLines((old) => [...old, { product, quantity: 1 }])} />
+          {fieldError(save.error, 'items') && <p className="form-error" role="alert">{fieldError(save.error, 'items')}</p>}
+          <ul className="lines">
+            {lines.map((line, index) => (
+              <li key={line.product.id}>
+                <Thumb product={line.product} />
+                <div className="grow">{line.product.name}<small>{rupiah(line.product.price)} per {line.product.unit}</small>
+                  {[`items.${index}.product_id`, `items.${index}.quantity`].map((name) => fieldError(save.error, name) && <small key={name} className="field-error">{fieldError(save.error, name)}</small>)}
+                </div>
+                <input className="quantity" type="number" min={1} max={100000} required aria-label={`Jumlah ${line.product.name}`} value={line.quantity || ''} onChange={(e) => setQuantity(line.product.id, Number(e.target.value))} />
+                <strong className="line-total">{rupiah(line.product.price * line.quantity)}</strong>
+                <button type="button" className="icon-button" aria-label={`Hapus ${line.product.name}`} onClick={() => setLines((old) => old.filter((other) => other !== line))}>×</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="summary">
           <Field label="Nama pelanggan" name="customer_name" required maxLength={150} defaultValue={order?.customer_name} error={fieldError(save.error, 'customer_name')} />
           <Select label="Gudang asal" name="warehouse_id" value={warehouseId} onChange={(e) => setWarehouseId(Number(e.target.value))} error={fieldError(save.error, 'warehouse_id')}>
             {warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
           </Select>
-        </div>
-        <ProductPicker warehouseId={warehouseId} chosen={lines.map((line) => line.product.id)} onPick={(product) => setLines((old) => [...old, { product, quantity: 1 }])} />
-        {fieldError(save.error, 'items') && <p className="form-error" role="alert">{fieldError(save.error, 'items')}</p>}
-        {lines.length > 0 && (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Produk</th><th className="num">Jumlah</th><th className="num">Subtotal</th><th><span className="sr">Hapus</span></th></tr></thead>
-              <tbody>
-                {lines.map((line, index) => (
-                  <tr key={line.product.id}>
-                    <td>{line.product.name}<Sku>{line.product.sku}</Sku>
-                      {[`items.${index}.product_id`, `items.${index}.quantity`].map((name) => fieldError(save.error, name) && <small key={name} className="field-error">{fieldError(save.error, name)}</small>)}
-                    </td>
-                    <td className="num"><input className="quantity" type="number" min={1} max={100000} required aria-label={`Jumlah ${line.product.name}`} value={line.quantity || ''} onChange={(e) => setQuantity(line.product.id, Number(e.target.value))} /> {line.product.unit}</td>
-                    <td className="num">{rupiah(line.product.price * line.quantity)}</td>
-                    <td className="num"><button type="button" className="icon-button" aria-label={`Hapus ${line.product.name}`} onClick={() => setLines((old) => old.filter((other) => other !== line))}>×</button></td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><th colSpan={2}>Perkiraan total</th><td className="num"><strong>{rupiah(lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0))}</strong></td><td /></tr></tfoot>
-            </table>
-          </div>
-        )}
-        <Field label="Catatan (opsional)" name="note" maxLength={1000} defaultValue={order?.note ?? ''} error={fieldError(save.error, 'note')} />
-        <FormError error={save.error} />
-        <div className="form-actions">
-          <Link className="button" to={order ? `/pesanan/${order.id}` : '/pesanan'}>Batal</Link>
-          <button className="button primary" disabled={save.isPending || lines.length === 0}>{save.isPending ? 'Menyimpan…' : 'Simpan sebagai draf'}</button>
+          <Field label="Catatan (opsional)" name="note" maxLength={1000} defaultValue={order?.note ?? ''} error={fieldError(save.error, 'note')} />
+          <dl><dt>Perkiraan total</dt><dd className="total">{rupiah(lines.reduce((sum, line) => sum + line.product.price * line.quantity, 0))}</dd></dl>
+          <FormError error={save.error} />
+          <button className="button primary wide" disabled={save.isPending || lines.length === 0}>{save.isPending ? 'Menyimpan…' : 'Simpan sebagai draf'}</button>
+          <Link className="button wide" to={order ? `/pesanan/${order.id}` : '/pesanan'}>Batal</Link>
         </div>
       </form>
-    </>
+    </div>
   );
 }
 
@@ -108,7 +103,7 @@ function ProductPicker({ warehouseId, chosen, onPick }: { warehouseId: number; c
           {results.map((product) => (
             <li key={product.id}>
               <button type="button" onClick={() => { onPick(product); setSearch(''); }}>
-                <span>{product.name} <Sku>{product.sku}</Sku></span><span>{angka(product.available)} {product.unit} di gudang ini, {rupiah(product.price)}</span>
+                <Thumb product={product} /><span className="grow">{product.name}<small>{product.sku}</small></span><span className="picker-stock">{angka(product.available)} {product.unit} di gudang ini, {rupiah(product.price)}</span>
               </button>
             </li>
           ))}

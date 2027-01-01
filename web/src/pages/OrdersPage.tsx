@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import { get } from '../api';
-import { Badge, Empty, Header, Notice, Pager, Spinner } from '../components';
+import { Badge, Empty, Header, Notice, Pager, Spinner, Tabs } from '../components';
 import { rupiah, STATUS, waktu } from '../format';
 import { useCan } from '../session';
 import type { OrderSummary, Page } from '../types';
@@ -24,14 +24,11 @@ export function OrdersPage() {
   }, { replace: true });
 
   return (
-    <>
+    <div className="page">
       <Header title="Pesanan">{canCreate && <Link className="button primary" to="/pesanan/baru">Buat pesanan</Link>}</Header>
       <div className="filters">
         <input type="search" aria-label="Cari nomor atau pelanggan" placeholder="Cari nomor atau pelanggan" value={search} onChange={(e) => change('cari', e.target.value)} />
-        <select aria-label="Status pesanan" value={status} onChange={(e) => change('status', e.target.value)}>
-          <option value="">Semua status</option>
-          {Object.entries(STATUS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        <Tabs label="Status pesanan" value={status} options={[['', 'Semua'], ...Object.entries(STATUS)]} onChange={(next) => change('status', next)} />
       </div>
       {query.isPending && <Spinner />}
       {query.isError && <Notice error={query.error} onRetry={() => query.refetch()} />}
@@ -39,13 +36,12 @@ export function OrdersPage() {
         <>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Nomor</th><th>Pelanggan</th><th>Gudang</th><th>Status</th><th className="num">Total</th></tr></thead>
+              <thead><tr><th>Pelanggan</th><th className="wide-only">Gudang</th><th>Status</th><th className="num">Total</th></tr></thead>
               <tbody>
                 {query.data.data.map((order) => (
                   <tr key={order.id}>
-                    <td className="nowrap"><Link to={`/pesanan/${order.id}`}>{order.number}</Link><small>{waktu(order.created_at)}</small></td>
-                    <td>{order.customer_name}</td>
-                    <td>{order.warehouse.name}</td>
+                    <td><Link className="row-title" to={`/pesanan/${order.id}`}>{order.customer_name}</Link><small>{order.number}, {waktu(order.created_at)}</small></td>
+                    <td className="wide-only">{order.warehouse.name}</td>
                     <td><Badge status={order.status} /></td>
                     <td className="num">{rupiah(order.total)}</td>
                   </tr>
@@ -56,6 +52,6 @@ export function OrdersPage() {
           <Pager meta={query.data.meta} onPage={(next) => change('hal', String(next))} />
         </>
       ))}
-    </>
+    </div>
   );
 }

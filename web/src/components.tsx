@@ -20,9 +20,22 @@ export const Sku = ({ children }: { children: string }) => <span className="sku"
 
 export const Badge = ({ status }: { status: OrderStatus }) => <span className={`badge badge-${status}`}>{STATUS[status]}</span>;
 
+export function useTitle(title: string) {
+  useEffect(() => { document.title = `${title} | Inventaris dan Pesanan`; }, [title]);
+}
+
 export function Header({ title, children }: { title: string; children?: ReactNode }) {
-  useEffect(() => { document.title = `${title} · Inventaris dan Pesanan`; }, [title]);
+  useTitle(title);
   return <header className="page-header"><h1>{title}</h1>{children && <div className="actions">{children}</div>}</header>;
+}
+
+/** Deretan pilihan yang hanya satu bisa aktif, misalnya status pesanan. */
+export function Tabs<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (value: T) => void }) {
+  return (
+    <div className="tabs" role="group" aria-label={label}>
+      {options.map(([key, text]) => <button key={key} type="button" aria-pressed={key === value} onClick={() => onChange(key)}>{text}</button>)}
+    </div>
+  );
 }
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> { label: string; hint?: string; error?: string }

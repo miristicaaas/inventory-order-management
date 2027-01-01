@@ -17,7 +17,10 @@ Aplikasi web untuk mengelola stok di beberapa gudang dan memproses pesanan, dari
 - **Stok tidak bisa minus**, termasuk saat banyak pesanan disetujui pada waktu yang sama.
 - **Riwayat stok** yang hanya bisa ditambah, lengkap dengan petugas dan saldo setelah mutasi.
 - **Tiga peran**: admin, petugas gudang, dan penjualan.
-- **Dashboard**, peringatan stok menipis, dan laporan CSV yang dibuat di latar belakang.
+- **Dashboard** yang menonjolkan pekerjaan utama setiap peran, peringatan stok menipis, dan laporan CSV yang dibuat di latar belakang.
+- **Etalase produk** dengan ilustrasi kemasan yang digambar otomatis dari satuan dan SKU, sehingga katalog tetap menarik tanpa foto.
+
+![Etalase produk](docs/gambar/etalase.jpg)
 
 | Persetujuan ditolak karena stok kurang | Rincian stok produk |
 |---|---|
@@ -91,6 +94,7 @@ cd web && npm install && npm run dev
 | Gaya kode PHP | `cd api && vendor/bin/pint --test` |
 | Tes dan tipe tampilan | `cd web && npm test && npm run build` |
 | Pesanan bersamaan (Docker harus berjalan) | `node tests/pesanan-bersamaan.mjs` |
+| Alur lengkap di Chrome (Docker harus berjalan) | `cd tests && npm install --no-save playwright-core@1 && node alur-browser.mjs` |
 
 ## Memakai untuk data sungguhan
 
@@ -119,4 +123,4 @@ docker compose exec api php artisan app:create-warehouse GD-01 "Gudang Utama"
 
 ## Lisensi
 
-[MIT](LICENSE)
+[MIT](LICENSE). Huruf Archivo Black dan DM Sans memakai SIL Open Font License; salinannya ada di `web/src/fonts`.

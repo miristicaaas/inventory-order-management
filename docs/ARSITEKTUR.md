@@ -82,6 +82,12 @@ API mengirim daftar `actions` pada setiap pesanan, dan tampilan hanya menggambar
 - Teks yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik di berkas CSV agar tidak dijalankan Excel sebagai rumus.
 - Nginx mengirim Content Security Policy yang hanya mengizinkan skrip dari aplikasi sendiri.
 
+## Tampilan
+
+Antarmukanya hitam putih, dan warna datang dari produk. `web/src/Pack.tsx` menggambar kemasan sebagai SVG: satuan menentukan bentuk (pak, botol, kotak, slof), sedangkan SKU menentukan warna dan motif. Hasilnya selalu sama untuk SKU yang sama, tanpa menyimpan atau mengunggah gambar.
+
+Huruf disimpan di dalam proyek, bukan diambil dari layanan luar, agar sesuai dengan Content Security Policy dan tetap berfungsi tanpa internet.
+
 ## Laporan lewat antrean
 
 Laporan besar bisa memakan waktu lama, jadi API hanya mencatat permintaan dan menjawab `202 Accepted`. Worker membaca data secara bertahap dan menulis CSV ke berkas sementara, sehingga pemakaian memori tetap rendah. Antrean memakai tabel PostgreSQL. Redis baru diperlukan bila jumlah tugasnya jauh lebih besar.
@@ -93,5 +99,6 @@ Laporan besar bisa memakan waktu lama, jadi API hanya mencatat permintaan dan me
 | PHPUnit dengan PostgreSQL | Aturan stok, alur pesanan, izin setiap peran, validasi, laporan |
 | Vitest | Pesan kesalahan, token CSRF, tombol sesuai izin, perpindahan layar saat masuk dan keluar |
 | Docker + HTTP | Persetujuan bersamaan, pengiriman ganda, worker laporan |
+| Docker + Chrome | Alur dari membuat pesanan sampai mengunduh laporan, termasuk di layar HP |
 
 Tes API memakai PostgreSQL, bukan SQLite, karena `CHECK`, `ILIKE`, dan `FOR UPDATE` ikut diuji.

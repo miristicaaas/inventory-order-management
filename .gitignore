@@ -10,3 +10,5 @@
 /api/.phpunit.result.cache
 /web/node_modules/
 /web/dist/
+/tests/node_modules/
+/tests/tangkapan-layar/

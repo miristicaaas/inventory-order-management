@@ -2,8 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError, get, post } from '../api';
-import { Badge, Header, Modal, Notice, Sku, Spinner } from '../components';
+import { Badge, Header, Modal, Notice, Spinner } from '../components';
 import { AKSI, angka, rupiah, STATUS, waktu } from '../format';
+import { Thumb } from '../Pack';
 import type { Order, OrderAction, OrderStatus, Shortage, Single } from '../types';
 
 const STEPS: OrderStatus[] = ['draft', 'approved', 'shipped', 'completed'];
@@ -23,14 +24,14 @@ export function OrderPage() {
     },
   });
 
-  if (query.isPending) return <Spinner />;
-  if (query.isError) return <Notice error={query.error} onRetry={() => query.refetch()} />;
+  if (query.isPending) return <div className="page"><Spinner /></div>;
+  if (query.isError) return <div className="page"><Notice error={query.error} onRetry={() => query.refetch()} /></div>;
   const order = query.data.data;
   const main = order.actions.find((action) => action !== 'edit' && action !== 'cancel');
 
   return (
-    <>
-      <p className="crumb"><Link to="/pesanan">Pesanan</Link></p>
+    <div className="page">
+      <p className="crumb"><Link to="/pesanan">Semua pesanan</Link></p>
       <Header title={order.number}>
         {order.actions.includes('cancel') && <button type="button" className="button danger" disabled={act.isPending} onClick={() => setConfirming(true)}>{AKSI.cancel}</button>}
         {order.actions.includes('edit') && <Link className="button" to={`/pesanan/${id}/ubah`}>{AKSI.edit}</Link>}
@@ -39,35 +40,28 @@ export function OrderPage() {
       {act.isError && <ActionError error={act.error} />}
       {order.status === 'cancelled' ? <p><Badge status="cancelled" /></p> : <Rail status={order.status} />}
 
-      <div className="split wide-left">
-        <section className="panel" aria-labelledby="barang">
+      <div className="order">
+        <section aria-labelledby="barang">
           <h2 id="barang">Barang</h2>
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Produk</th><th className="num">Jumlah</th><th className="num wide-only">Harga</th><th className="num">Subtotal</th></tr></thead>
-              <tbody>
-                {order.items.map((item) => (
-                  <tr key={item.product.id}>
-                    <td><Link to={`/produk/${item.product.id}`}>{item.product.name}</Link><Sku>{item.product.sku}</Sku></td>
-                    <td className="num">{angka(item.quantity)} {item.product.unit}</td>
-                    <td className="num wide-only">{rupiah(item.unit_price)}</td>
-                    <td className="num">{rupiah(item.subtotal)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot><tr><th>Total</th><td /><td className="wide-only" /><td className="num"><strong>{rupiah(order.total)}</strong></td></tr></tfoot>
-            </table>
-          </div>
+          <ul className="lines">
+            {order.items.map((item) => (
+              <li key={item.product.id}>
+                <Thumb product={item.product} />
+                <div className="grow"><Link to={`/produk/${item.product.id}`}>{item.product.name}</Link><small>{angka(item.quantity)} {item.product.unit} × {rupiah(item.unit_price)}</small></div>
+                <strong>{rupiah(item.subtotal)}</strong>
+              </li>
+            ))}
+          </ul>
         </section>
-        <section className="panel" aria-labelledby="rincian">
-          <h2 id="rincian">Rincian</h2>
+        <section className="summary" aria-labelledby="rincian">
+          <h2 id="rincian" className="sr">Rincian</h2>
           <dl>
+            <dt>Total</dt><dd className="total">{rupiah(order.total)}</dd>
             <dt>Pelanggan</dt><dd>{order.customer_name}</dd>
             <dt>Gudang asal</dt><dd>{order.warehouse.name}</dd>
             {order.note && <><dt>Catatan</dt><dd>{order.note}</dd></>}
           </dl>
-          <h2>Jejak proses</h2>
-          <ol className="history">
+          <ol className="history" aria-label="Jejak proses">
             {order.histories.map((entry) => <li key={entry.to}><strong>{STATUS[entry.to]}</strong><small>{entry.user}, {waktu(entry.at)}</small></li>)}
           </ol>
         </section>
@@ -82,7 +76,7 @@ export function OrderPage() {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 

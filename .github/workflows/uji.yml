@@ -76,6 +76,15 @@ jobs:
           node-version: 24
       - name: Jalankan semua layanan
         run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Alur lengkap di browser
+        working-directory: tests
+        run: npm install --no-save --no-audit --no-fund playwright-core@1 && node alur-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tangkapan-layar
+          path: tests/tangkapan-layar
+          retention-days: 7
       - name: Pesanan bersamaan tidak membuat stok minus
         run: node tests/pesanan-bersamaan.mjs
       - name: Log bila gagal

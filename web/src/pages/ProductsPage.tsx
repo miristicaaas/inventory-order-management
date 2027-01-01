@@ -2,8 +2,10 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { get, post, put } from '../api';
-import { Empty, Field, fieldError, FormError, Header, Modal, Notice, Pager, Sku, Spinner } from '../components';
+import { Empty, Field, fieldError, FormError, Header, Modal, Notice, Pager, Sku, Spinner, Tabs } from '../components';
 import { angka, rupiah } from '../format';
+import { Thumb } from '../Pack';
+import { isLow, ProductCard } from '../ProductCard';
 import { useCan } from '../session';
 import type { Page, Product, Single } from '../types';
 
@@ -13,37 +15,40 @@ export function ProductsPage() {
   const isAdmin = useCan('admin');
   const search = params.get('cari') ?? '';
   const low = params.get('menipis') === '1';
+  const view = params.get('tampilan') === 'daftar' ? 'daftar' : 'etalase';
   const page = Number(params.get('hal') ?? 1);
 
   const query = useQuery({
     queryKey: ['products', { search, low, page }],
-    queryFn: () => get<Page<Product>>('products', { search, low_stock: low ? 1 : undefined, page }),
+    queryFn: () => get<Page<Product>>('products', { search, low_stock: low ? 1 : undefined, page, per_page: 12 }),
     placeholderData: keepPreviousData,
   });
   const change = (key: string, value: string) => setParams((old) => {
     if (value) old.set(key, value); else old.delete(key);
-    if (key !== 'hal') old.delete('hal');
+    if (key !== 'hal' && key !== 'tampilan') old.delete('hal');
     return old;
   }, { replace: true });
 
   return (
-    <>
+    <div className="page">
       <Header title="Produk">{isAdmin && <button type="button" className="button primary" onClick={() => setCreating(true)}>Tambah produk</button>}</Header>
       <div className="filters">
         <input type="search" aria-label="Cari nama atau SKU" placeholder="Cari nama atau SKU" value={search} onChange={(e) => change('cari', e.target.value)} />
         <label className="check"><input type="checkbox" checked={low} onChange={(e) => change('menipis', e.target.checked ? '1' : '')} /> Hanya stok menipis</label>
+        <Tabs label="Tampilan" value={view} options={[['etalase', 'Etalase'], ['daftar', 'Daftar']]} onChange={(next) => change('tampilan', next === 'daftar' ? next : '')} />
       </div>
       {query.isPending && <Spinner />}
       {query.isError && <Notice error={query.error} onRetry={() => query.refetch()} />}
       {query.data && (query.data.data.length === 0 ? <Empty>Tidak ada produk yang cocok.</Empty> : (
         <>
+          {view === 'etalase' ? <ul className="cards">{query.data.data.map((product) => <ProductCard key={product.id} product={product} />)}</ul> : (
           <div className="table-wrap">
             <table>
               <thead><tr><th>Produk</th><th className="num">Harga</th><th className="num">Fisik</th><th className="num">Tersedia</th></tr></thead>
               <tbody>
                 {query.data.data.map((product) => (
                   <tr key={product.id} className={product.is_active ? undefined : 'muted'}>
-                    <td><Link to={`/produk/${product.id}`}>{product.name}</Link><Sku>{product.sku}</Sku>{!product.is_active && <em>Nonaktif</em>}</td>
+                    <td><div className="with-thumb"><Thumb product={product} /><div><Link to={`/produk/${product.id}`}>{product.name}</Link><Sku>{product.sku}</Sku>{!product.is_active && <em>Nonaktif</em>}</div></div></td>
                     <td className="num">{rupiah(product.price)}</td>
                     <td className="num">{angka(product.on_hand)}</td>
                     <td className="num"><Available product={product} /></td>
@@ -52,16 +57,17 @@ export function ProductsPage() {
               </tbody>
             </table>
           </div>
+          )}
           <Pager meta={query.data.meta} onPage={(next) => change('hal', String(next))} />
         </>
       ))}
       {creating && <ProductForm onClose={() => setCreating(false)} />}
-    </>
+    </div>
   );
 }
 
 function Available({ product }: { product: Product }) {
-  const low = product.is_active && product.reorder_level > 0 && product.available <= product.reorder_level;
+  const low = isLow(product);
   return <span className={low ? 'low' : undefined}>{angka(product.available)} {product.unit}{low && <small>Menipis</small>}</span>;
 }
 

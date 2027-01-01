@@ -26,9 +26,9 @@ class DatabaseSeeder extends Seeder
         ['SRP-KRM-750', 'Sirup Karamel 750 ml', 'botol', 74000, 15, 18],
         ['CUP-PLS-16', 'Gelas Plastik 16 oz isi 50', 'slof', 24500, 50, 260],
         ['CUP-KTS-08', 'Gelas Kertas 8 oz isi 50', 'slof', 31000, 50, 210],
-        ['TTP-DOM-95', 'Tutup Gelas Dome 95 mm isi 50', 'slof', 16000, 50, 55],
+        ['TTP-DOM-95', 'Tutup Gelas Dome 95 mm isi 50', 'slof', 16000, 70, 55],
         ['SDT-KTS-100', 'Sedotan Kertas isi 100', 'pak', 14500, 30, 140],
-        ['FLT-V60-02', 'Kertas Saring V60 isi 100', 'pak', 52000, 20, 38],
+        ['FLT-V60-02', 'Kertas Saring V60 isi 100', 'pak', 52000, 45, 38],
     ];
 
     private const CUSTOMERS = ['Kedai Senja', 'Warung Pojok Rasa', 'Kopi Tepi Kali', 'Dapur Rantau', 'Toko Makmur Contoh', 'Kafe Halaman'];
