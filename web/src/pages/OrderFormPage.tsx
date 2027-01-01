@@ -5,9 +5,9 @@ import { get, post, put } from '../api';
 import { Field, fieldError, FormError, Header, Notice, Select, Spinner } from '../components';
 import { angka, rupiah } from '../format';
 import { Thumb } from '../Photo';
-import type { Order, Page, Product, Single, Warehouse } from '../types';
+import type { Order, Page, Product, ProductRef, Single, Warehouse } from '../types';
 
-interface Line { product: Pick<Product, 'id' | 'sku' | 'name' | 'unit' | 'price'>; quantity: number }
+interface Line { product: ProductRef & { price: number }; quantity: number }
 
 export function OrderFormPage() {
   const { id } = useParams();
