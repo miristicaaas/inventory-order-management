@@ -5,7 +5,7 @@ export type ExportType = 'stocks' | 'orders' | 'movements';
 
 export interface User { id: number; name: string; email: string; role: Role }
 export interface Warehouse { id: number; code: string; name: string }
-export interface ProductRef { id: number; sku: string; name: string; unit: string }
+export interface ProductRef { id: number; sku: string; name: string; unit: string; photo_url: string | null }
 
 export interface Product extends ProductRef {
   price: number;

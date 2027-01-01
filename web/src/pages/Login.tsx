@@ -2,17 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent } from 'react';
 import { post } from '../api';
 import { Field, fieldError, FormError, useTitle } from '../components';
-import { Pack } from '../Pack';
+import photo from '../assets/masuk.webp';
 import { setSession } from '../sessionCache';
 import type { User } from '../types';
-
-// Hiasan saja; bukan data dari server.
-const SHELF = [
-  { sku: 'CUP-KTS-08', name: 'Gelas Kertas', unit: 'slof' },
-  { sku: 'KOPI-ARB-250', name: 'Kopi Arabika', unit: 'pak' },
-  { sku: 'SRP-VNL-750', name: 'Sirup Vanila', unit: 'botol' },
-  { sku: 'TEH-MLT-050', name: 'Teh Melati', unit: 'kotak' },
-];
 
 export function Login() {
   const client = useQueryClient();
@@ -32,7 +24,7 @@ export function Login() {
     <main className="login">
       <div className="login-art">
         <p>Stok rapi, pesanan jalan.</p>
-        <div className="shelf">{SHELF.map((product) => <Pack key={product.sku} product={product} />)}</div>
+        <img src={photo} alt="" width={1000} height={1000} />
       </div>
       <form onSubmit={submit}>
         <p className="wordmark">Inventaris</p>

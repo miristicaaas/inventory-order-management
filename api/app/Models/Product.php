@@ -14,13 +14,25 @@ class Product extends Model
     /** @use HasFactory<ProductFactory> */
     use HasFactory;
 
-    protected $fillable = ['sku', 'name', 'unit', 'price', 'reorder_level', 'is_active'];
+    protected $fillable = ['sku', 'name', 'unit', 'price', 'reorder_level', 'is_active', 'photo_path'];
 
     protected $attributes = ['is_active' => true, 'reorder_level' => 0];
 
     protected function casts(): array
     {
         return ['price' => 'integer', 'reorder_level' => 'integer', 'is_active' => 'boolean'];
+    }
+
+    /** Alamat berganti setiap kali foto diganti, jadi browser aman menyimpannya lama. */
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path === null ? null : "/api/products/{$this->id}/photo?v=".substr(basename($this->photo_path), 0, 8);
+    }
+
+    /** @return array<string, mixed> Ringkasan untuk ditampilkan di pesanan dan riwayat. */
+    public function summary(): array
+    {
+        return [...$this->only(['id', 'sku', 'name', 'unit']), 'photo_url' => $this->photoUrl()];
     }
 
     public function stocks(): HasMany

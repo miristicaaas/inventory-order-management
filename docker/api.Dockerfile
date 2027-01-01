@@ -1,9 +1,11 @@
 FROM php:8.4-fpm AS base
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev unzip \
+    && apt-get install -y --no-install-recommends libpq-dev unzip libjpeg62-turbo-dev libpng-dev libwebp-dev \
     && rm -rf /var/lib/apt/lists/* \
-    && docker-php-ext-install pdo_pgsql pcntl \
-    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_pgsql pcntl gd \
+    && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf 'upload_max_filesize=6M\npost_max_size=7M\nmemory_limit=256M\n' > "$PHP_INI_DIR/conf.d/unggahan.ini"
 WORKDIR /app
 
 FROM base AS vendor

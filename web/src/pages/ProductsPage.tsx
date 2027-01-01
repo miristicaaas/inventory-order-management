@@ -1,10 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { get, post, put } from '../api';
 import { Empty, Field, fieldError, FormError, Header, Modal, Notice, Pager, Sku, Spinner, Tabs } from '../components';
 import { angka, rupiah } from '../format';
-import { Thumb } from '../Pack';
+import { Thumb } from '../Photo';
 import { isLow, ProductCard } from '../ProductCard';
 import { useCan } from '../session';
 import type { Page, Product, Single } from '../types';
@@ -73,11 +73,13 @@ function Available({ product }: { product: Product }) {
 
 export function ProductForm({ product, onClose }: { product?: Product; onClose: () => void }) {
   const client = useQueryClient();
+  const navigate = useNavigate();
   const save = useMutation({
     mutationFn: (body: Partial<Product>) => product ? put<Single<Product>>(`products/${product.id}`, body) : post<Single<Product>>('products', body),
-    onSuccess: async () => {
+    onSuccess: async ({ data }) => {
       await Promise.all([client.invalidateQueries({ queryKey: ['products'] }), client.invalidateQueries({ queryKey: ['dashboard'] })]);
       onClose();
+      if (!product) navigate(`/produk/${data.id}`); // Langkah berikutnya, foto dan stok awal, ada di halaman produk.
     },
   });
   const submit = (event: FormEvent<HTMLFormElement>) => {

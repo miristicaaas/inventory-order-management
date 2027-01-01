@@ -112,6 +112,31 @@ paths:
         '200': { description: Produk diubah }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/Invalid' }
+  /products/{product}/photo:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Produk]
+      summary: Foto produk
+      responses:
+        '200': { description: Gambar WebP, content: { image/webp: {} } }
+        '404': { description: Produk belum punya foto }
+    post:
+      tags: [Produk]
+      summary: Mengunggah atau mengganti foto (admin)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary, description: 'JPG, PNG, atau WebP, maksimal 5 MB' }
+      responses:
+        '200': { description: Foto disimpan }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /warehouses:
     get:
       tags: [Stok]
@@ -334,6 +359,7 @@ components:
         price: { type: integer }
         reorder_level: { type: integer }
         is_active: { type: boolean }
+        photo_url: { type: [string, 'null'] }
         on_hand: { type: integer }
         available: { type: integer }
     Meta:

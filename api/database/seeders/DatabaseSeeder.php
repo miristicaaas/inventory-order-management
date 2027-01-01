@@ -9,31 +9,32 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\OrderService;
+use App\Services\ProductPhotoService;
 use App\Services\StockService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-/** Data demo FIKTIF. Dibuat lewat layanan yang sama dengan aplikasi agar stok dan riwayatnya konsisten. */
+/** Data demo FIKTIF. Dibuat lewat layanan yang sama dengan aplikasi agar stok dan riwayatnya konsisten. Sumber foto ada di photos/SUMBER.md. */
 class DatabaseSeeder extends Seeder
 {
     private const PRODUCTS = [
-        ['KOPI-ARB-250', 'Kopi Arabika Bubuk 250 g', 'pak', 48000, 40, 180],
-        ['KOPI-RBS-250', 'Kopi Robusta Bubuk 250 g', 'pak', 36000, 40, 150],
-        ['TEH-MLT-050', 'Teh Melati Celup isi 50', 'kotak', 18500, 30, 32],
-        ['GULA-AREN-500', 'Gula Aren Semut 500 g', 'pak', 27500, 25, 120],
-        ['SUSU-UHT-1L', 'Susu UHT Plain 1 L', 'kotak', 19800, 60, 90],
-        ['SRP-VNL-750', 'Sirup Vanila 750 ml', 'botol', 72000, 15, 44],
-        ['SRP-KRM-750', 'Sirup Karamel 750 ml', 'botol', 74000, 15, 18],
-        ['CUP-PLS-16', 'Gelas Plastik 16 oz isi 50', 'slof', 24500, 50, 260],
-        ['CUP-KTS-08', 'Gelas Kertas 8 oz isi 50', 'slof', 31000, 50, 210],
-        ['TTP-DOM-95', 'Tutup Gelas Dome 95 mm isi 50', 'slof', 16000, 70, 55],
-        ['SDT-KTS-100', 'Sedotan Kertas isi 100', 'pak', 14500, 30, 140],
-        ['FLT-V60-02', 'Kertas Saring V60 isi 100', 'pak', 52000, 45, 38],
+        ['BUAH-LMN-1KG', 'Lemon 1 kg', 'pak', 42000, 20, 90, 'lemon'],
+        ['BUAH-NPS-1KG', 'Jeruk Nipis 1 kg', 'pak', 28000, 20, 85, 'jeruk-nipis'],
+        ['BUAH-GPF-1KG', 'Grapefruit Merah 1 kg', 'pak', 68000, 25, 32, 'grapefruit'],
+        ['BUAH-APL-1KG', 'Apel Merah 1 kg', 'pak', 45000, 25, 110, 'apel'],
+        ['BUAH-PSK-1KG', 'Persik 1 kg', 'pak', 89000, 20, 34, 'persik'],
+        ['BUAH-BLU-125', 'Blueberry 125 g', 'kotak', 39000, 40, 38, 'blueberry'],
+        ['KOPI-ARB-250', 'Biji Kopi Arabika 250 g', 'pak', 78000, 40, 180, 'biji-kopi'],
+        ['TELR-AYM-10', 'Telur Ayam isi 10', 'kotak', 29500, 40, 150, 'telur'],
+        ['ROTI-BGL-06', 'Bagel Polos isi 6', 'pak', 54000, 20, 75, 'bagel'],
+        ['ROTI-DNT-06', 'Donat Glaze isi 6', 'kotak', 60000, 20, 80, 'donat'],
+        ['KUE-CKS-12', 'Cookies Cokelat isi 12', 'kotak', 48000, 30, 120, 'cookies'],
+        ['KUE-PCR-01', 'Pai Ceri', 'loyang', 135000, 15, 14, 'pai-ceri'],
     ];
 
     private const CUSTOMERS = ['Kedai Senja', 'Warung Pojok Rasa', 'Kopi Tepi Kali', 'Dapur Rantau', 'Toko Makmur Contoh', 'Kafe Halaman'];
 
-    public function run(StockService $stock, OrderService $orders): void
+    public function run(StockService $stock, OrderService $orders, ProductPhotoService $photos): void
     {
         if (app()->isProduction()) {
             $this->command->error('Data demo tidak diisi di server produksi.');
@@ -47,7 +48,7 @@ class DatabaseSeeder extends Seeder
         }
         mt_srand(2027); // Hasil selalu sama di setiap pemasangan.
 
-        DB::transaction(function () use ($stock, $orders): void {
+        DB::transaction(function () use ($stock, $orders, $photos): void {
             $admin = $this->user('Admin Demo', 'admin@contoh.test', Role::Admin);
             $keeper = $this->user('Petugas Gudang Demo', 'gudang@contoh.test', Role::Warehouse);
             $sales = $this->user('Penjualan Demo', 'sales@contoh.test', Role::Sales);
@@ -55,8 +56,9 @@ class DatabaseSeeder extends Seeder
             $branch = Warehouse::create(['code' => 'GD-02', 'name' => 'Gudang Cabang']);
 
             $ids = [];
-            foreach (self::PRODUCTS as [$sku, $name, $unit, $price, $reorder, $quantity]) {
+            foreach (self::PRODUCTS as [$sku, $name, $unit, $price, $reorder, $quantity, $photo]) {
                 $product = Product::create(['sku' => $sku, 'name' => $name, 'unit' => $unit, 'price' => $price, 'reorder_level' => $reorder]);
+                $photos->replace($product, __DIR__."/photos/{$photo}.webp");
                 $stock->receive($product->id, $main->id, $quantity, $keeper, 'Stok awal');
                 $stock->receive($product->id, $branch->id, max(4, intdiv($quantity, 5)), $keeper, 'Stok awal');
                 $ids[] = $product->id;

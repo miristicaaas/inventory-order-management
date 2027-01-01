@@ -20,6 +20,7 @@ const FALLBACK: Record<number, string> = {
   401: 'Sesi Anda sudah berakhir. Silakan masuk kembali.',
   403: 'Anda tidak memiliki akses ke tindakan ini.',
   404: 'Data tidak ditemukan.',
+  413: 'Berkas terlalu besar.',
   419: 'Halaman terlalu lama terbuka. Muat ulang lalu coba lagi.',
   429: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
 };
@@ -31,9 +32,11 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
       credentials: 'same-origin',
       headers: {
         Accept: 'application/json',
-        ...(method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken() }),
+        ...(method === 'GET' ? {} : { 'X-XSRF-TOKEN': csrfToken() }),
+        // Untuk FormData, browser sendiri yang mengisi Content-Type beserta pembatasnya.
+        ...(method === 'GET' || body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, FALLBACK[0]!);

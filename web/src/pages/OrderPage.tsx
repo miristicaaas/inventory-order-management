@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError, get, post } from '../api';
 import { Badge, Header, Modal, Notice, Spinner } from '../components';
 import { AKSI, angka, rupiah, STATUS, waktu } from '../format';
-import { Thumb } from '../Pack';
+import { Thumb } from '../Photo';
 import type { Order, OrderAction, OrderStatus, Shortage, Single } from '../types';
 
 const STEPS: OrderStatus[] = ['draft', 'approved', 'shipped', 'completed'];

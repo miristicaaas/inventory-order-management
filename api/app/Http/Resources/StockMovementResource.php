@@ -17,7 +17,7 @@ class StockMovementResource extends JsonResource
             'quantity' => $this->quantity,
             'balance_after' => $this->balance_after,
             'note' => $this->note,
-            'product' => $this->product->only(['id', 'sku', 'name', 'unit']),
+            'product' => $this->product->summary(),
             'warehouse' => $this->warehouse->only(['id', 'code', 'name']),
             'order' => $this->order?->only(['id', 'number']),
             'user' => $this->user->name,

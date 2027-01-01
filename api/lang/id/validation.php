@@ -12,8 +12,12 @@ return [
     'distinct' => ':Attribute tidak boleh sama dalam satu pesanan.',
     'in' => ':Attribute tidak dikenal.',
     'enum' => ':Attribute tidak dikenal.',
+    'file' => ':Attribute gagal diunggah.',
+    'uploaded' => ':Attribute gagal diunggah. Ukurannya mungkin terlalu besar.',
+    'mimes' => ':Attribute harus berformat JPG, PNG, atau WebP.',
+    'dimensions' => 'Ukuran :attribute harus antara 200 dan 5000 piksel di setiap sisi.',
     'regex' => 'Format :attribute tidak valid.',
-    'max' => ['string' => ':Attribute maksimal :max karakter.'],
+    'max' => ['string' => ':Attribute maksimal :max karakter.', 'file' => ':Attribute maksimal 5 MB.'],
     'min' => ['string' => ':Attribute minimal :min karakter.'],
     'between' => [
         'numeric' => ':Attribute harus antara :min dan :max.',
@@ -31,6 +35,6 @@ return [
         'code' => 'kode', 'sku' => 'SKU', 'unit' => 'satuan', 'price' => 'harga', 'reorder_level' => 'batas stok menipis',
         'quantity' => 'jumlah', 'counted' => 'hasil hitung', 'note' => 'catatan',
         'product_id' => 'produk', 'warehouse_id' => 'gudang', 'customer_name' => 'nama pelanggan',
-        'items' => 'daftar barang', 'items.*.product_id' => 'produk', 'items.*.quantity' => 'jumlah', 'type' => 'jenis',
+        'items' => 'daftar barang', 'items.*.product_id' => 'produk', 'items.*.quantity' => 'jumlah', 'type' => 'jenis', 'photo' => 'foto',
     ],
 ];

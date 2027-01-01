@@ -24,7 +24,7 @@ class OrderResource extends JsonResource
             'created_by' => $this->creator->name,
             'created_at' => $this->created_at->toIso8601String(),
             'items' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [
-                'product' => $item->product->only(['id', 'sku', 'name', 'unit']),
+                'product' => $item->product->summary(),
                 'quantity' => $item->quantity,
                 'unit_price' => $item->unit_price,
                 'subtotal' => $item->quantity * $item->unit_price,

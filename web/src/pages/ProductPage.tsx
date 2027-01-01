@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { get, post } from '../api';
 import { Field, fieldError, FormError, Modal, Notice, Select, Sku, Spinner, useTitle } from '../components';
 import { angka, rupiah } from '../format';
-import { fieldColor, Pack } from '../Pack';
+import { Photo } from '../Photo';
 import { isLow } from '../ProductCard';
 import { useCan } from '../session';
 import type { Page, Movement, Product, Single, WarehouseStock } from '../types';
@@ -33,7 +33,7 @@ export function ProductPage() {
   return (
     <div className="page">
       <div className="product">
-        <div className="product-image" style={{ background: fieldColor(item.sku) }}><Pack product={item} /></div>
+        <div className="product-image"><Photo product={item} eager />{isAdmin && <PhotoUpload product={item} />}</div>
         <div className="product-info">
           <p className="crumb"><Link to="/produk">Semua produk</Link></p>
           <h1>{item.name}</h1>
@@ -69,6 +69,33 @@ export function ProductPage() {
       {(dialog === 'receipt' || dialog === 'adjustment') && stocks.data && (
         <StockForm kind={dialog} product={item} stocks={stocks.data.data} onClose={() => setDialog(null)} />
       )}
+    </div>
+  );
+}
+
+function PhotoUpload({ product }: { product: Product }) {
+  const client = useQueryClient();
+  const upload = useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.set('photo', file);
+      return post<Single<Product>>(`products/${product.id}/photo`, form);
+    },
+    onSuccess: () => Promise.all(['products', 'dashboard', 'orders', 'movements'].map((key) => client.invalidateQueries({ queryKey: [key] }))),
+  });
+  const pick = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) upload.mutate(file);
+    event.target.value = ''; // Berkas yang sama bisa dipilih lagi setelah gagal.
+  };
+
+  return (
+    <div className="photo-upload">
+      <label className="button small">
+        {upload.isPending ? 'Mengunggah…' : product.photo_url ? 'Ganti foto' : 'Tambah foto'}
+        <input className="sr" type="file" accept="image/jpeg,image/png,image/webp" disabled={upload.isPending} onChange={pick} />
+      </label>
+      {upload.isError && <p className="form-error" role="alert">{fieldError(upload.error, 'photo') ?? upload.error.message}</p>}
     </div>
   );
 }

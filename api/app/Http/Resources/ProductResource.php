@@ -19,6 +19,7 @@ class ProductResource extends JsonResource
             'price' => $this->price,
             'reorder_level' => $this->reorder_level,
             'is_active' => $this->is_active,
+            'photo_url' => $this->photoUrl(),
             'on_hand' => (int) $this->on_hand,
             'available' => (int) $this->available,
         ];

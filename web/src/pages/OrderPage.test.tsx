@@ -9,7 +9,7 @@ import { OrderPage } from './OrderPage';
 const order: Order = {
   id: 7, number: 'SO-2027-00007', customer_name: 'Kedai Uji', status: 'draft', total: 30000, note: null,
   warehouse: { id: 1, code: 'GD', name: 'Gudang Utama' }, created_by: 'Sales', created_at: '2027-01-02T03:00:00Z',
-  items: [{ product: { id: 1, sku: 'KOPI-1', name: 'Kopi', unit: 'pak' }, quantity: 2, unit_price: 15000, subtotal: 30000 }],
+  items: [{ product: { id: 1, sku: 'KOPI-1', name: 'Kopi', unit: 'pak', photo_url: null }, quantity: 2, unit_price: 15000, subtotal: 30000 }],
   histories: [{ from: null, to: 'draft', user: 'Sales', at: '2027-01-02T03:00:00Z' }],
   actions: ['edit', 'approve', 'cancel'],
 };

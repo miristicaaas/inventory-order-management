@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { get } from '../api';
 import { Empty, Notice, Spinner, useTitle } from '../components';
 import { angka, hari, rupiah, rupiahSingkat, STATUS } from '../format';
-import { Pack } from '../Pack';
+import { Photo } from '../Photo';
 import { ProductCard } from '../ProductCard';
 import { useUser } from '../session';
 import type { Dashboard, OrderStatus, Role } from '../types';
@@ -28,6 +28,7 @@ export function DashboardPage() {
 function Content({ data }: { data: Dashboard }) {
   const task = TASK[useUser().role];
   const waiting = data.orders_by_status[task.status];
+  const featured = data.low_stock[0];
 
   return (
     <>
@@ -36,7 +37,12 @@ function Content({ data }: { data: Dashboard }) {
           <h1>{waiting > 0 ? `${angka(waiting)} ${task.text}` : task.done}</h1>
           <Link className="button primary" to={waiting > 0 ? `/pesanan?status=${task.status}` : '/pesanan'}>{waiting > 0 ? task.action : 'Lihat semua pesanan'}</Link>
         </div>
-        <div className="shelf">{data.low_stock.slice(0, 3).map((product) => <Pack key={product.id} product={product} />)}</div>
+        {featured && (
+          <Link className="hero-product" to={`/produk/${featured.id}`}>
+            <Photo product={featured} eager />
+            <span><strong>{featured.name}</strong> tinggal {angka(featured.available)} {featured.unit}</span>
+          </Link>
+        )}
       </section>
 
       <div className="page">

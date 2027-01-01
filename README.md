@@ -18,7 +18,7 @@ Aplikasi web untuk mengelola stok di beberapa gudang dan memproses pesanan, dari
 - **Riwayat stok** yang hanya bisa ditambah, lengkap dengan petugas dan saldo setelah mutasi.
 - **Tiga peran**: admin, petugas gudang, dan penjualan.
 - **Dashboard** yang menonjolkan pekerjaan utama setiap peran, peringatan stok menipis, dan laporan CSV yang dibuat di latar belakang.
-- **Etalase produk** dengan ilustrasi kemasan yang digambar otomatis dari satuan dan SKU, sehingga katalog tetap menarik tanpa foto.
+- **Etalase produk dengan foto.** Admin mengunggah JPG, PNG, atau WebP, lalu server mengecilkan dan menggambar ulang fotonya serta membuang metadatanya.
 
 ![Etalase produk](docs/gambar/etalase.jpg)
 
@@ -70,7 +70,7 @@ tests/   Tes seluruh sistem
 
 ## Pengembangan
 
-Tanpa Docker, siapkan PHP 8.3 ke atas dengan `pdo_pgsql`, Composer, Node.js 24, dan PostgreSQL. Buat database `inventory` dan `inventory_test`, lalu:
+Tanpa Docker, siapkan PHP 8.3 ke atas dengan `pdo_pgsql` dan `gd` (mendukung WebP), Composer, Node.js 24, dan PostgreSQL. Buat database `inventory` dan `inventory_test`, lalu:
 
 ```bash
 # Terminal 1: API
@@ -123,4 +123,4 @@ docker compose exec api php artisan app:create-warehouse GD-01 "Gudang Utama"
 
 ## Lisensi
 
-[MIT](LICENSE). Huruf Archivo Black dan DM Sans memakai SIL Open Font License; salinannya ada di `web/src/fonts`.
+[MIT](LICENSE). Huruf Archivo Black dan DM Sans memakai SIL Open Font License; salinannya ada di `web/src/fonts`. Foto demo karya Evan-Amos berstatus domain publik atau CC0, dan [sumbernya dicantumkan](api/database/seeders/photos/SUMBER.md).
