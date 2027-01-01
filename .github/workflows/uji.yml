@@ -1,0 +1,28 @@
+name: Uji
+on: [push]
+permissions:
+  contents: read
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: inventory, POSTGRES_PASSWORD: kata-sandi-ci, POSTGRES_DB: inventory_test }
+        ports: ['5432:5432']
+        options: --health-cmd="pg_isready -U inventory" --health-interval=5s --health-timeout=5s --health-retries=20
+    env: { DB_USERNAME: inventory, DB_PASSWORD: kata-sandi-ci }
+    defaults: { run: { working-directory: api } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: pdo_pgsql, coverage: none }
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Kunci
+        if: always()
+        run: echo "LOCKMULAI"; gzip -9c composer.lock | base64 -w 200; echo "LOCKSELESAI"
+      - run: php artisan test
+      - run: vendor/bin/pint --test -v
+        if: always()
