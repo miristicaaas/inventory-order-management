@@ -1,0 +1,83 @@
+name: Uji
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API (Laravel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: inventory
+          POSTGRES_PASSWORD: kata-sandi-ci
+          POSTGRES_DB: inventory_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U inventory"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_USERNAME: inventory
+      DB_PASSWORD: kata-sandi-ci
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Tes otomatis
+        run: php artisan test
+      - name: Gaya kode
+        run: vendor/bin/pint --test
+      - name: Kerentanan paket
+        run: composer audit
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - name: Tes otomatis
+        run: npm test
+      - name: Periksa tipe dan bangun
+        run: npm run build
+      - name: Kerentanan paket
+        run: npm audit
+
+  sistem:
+    name: Seluruh sistem (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Jalankan semua layanan
+        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Pesanan bersamaan tidak membuat stok minus
+        run: node tests/pesanan-bersamaan.mjs
+      - name: Log bila gagal
+        if: failure()
+        run: docker compose logs --tail 100
