@@ -35,7 +35,7 @@ class DatabaseSeeder extends Seeder
 
     public function run(StockService $stock, OrderService $orders): void
     {
-        if (app()->isProduction() && ! env('ALLOW_DEMO_DATA', false)) {
+        if (app()->isProduction()) {
             $this->command->error('Data demo tidak diisi di server produksi.');
 
             return;

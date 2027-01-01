@@ -51,7 +51,7 @@ class AuthTest extends TestCase
 
     public function test_deactivated_account_loses_access_immediately(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create()->fresh();
         $this->actingAs($user)->getJson('/api/products')->assertOk();
 
         $user->update(['is_active' => false]);

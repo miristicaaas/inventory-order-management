@@ -1,28 +1,88 @@
 name: Uji
-on: [push]
+
+on:
+  push:
+  pull_request:
+
 permissions:
   contents: read
+
 jobs:
   api:
+    name: API (Laravel)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:
         image: postgres:17-alpine
-        env: { POSTGRES_USER: inventory, POSTGRES_PASSWORD: kata-sandi-ci, POSTGRES_DB: inventory_test }
+        env:
+          POSTGRES_USER: inventory
+          POSTGRES_PASSWORD: kata-sandi-ci
+          POSTGRES_DB: inventory_test
         ports: ['5432:5432']
-        options: --health-cmd="pg_isready -U inventory" --health-interval=5s --health-timeout=5s --health-retries=20
-    env: { DB_USERNAME: inventory, DB_PASSWORD: kata-sandi-ci }
-    defaults: { run: { working-directory: api } }
+        options: >-
+          --health-cmd="pg_isready -U inventory"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DB_USERNAME: inventory
+      DB_PASSWORD: kata-sandi-ci
+    defaults:
+      run:
+        working-directory: api
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', extensions: pdo_pgsql, coverage: none }
+        with:
+          php-version: '8.4'
+          extensions: pdo_pgsql
+          coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
-      - name: Kunci
-        if: always()
-        run: echo "LOCKMULAI"; gzip -9c composer.lock | base64 -w 200; echo "LOCKSELESAI"
-      - run: php artisan test
-      - run: vendor/bin/pint --test -v
-        if: always()
+      - name: Tes otomatis
+        run: php artisan test
+      - name: Gaya kode
+        run: vendor/bin/pint --test
+      - name: Kerentanan paket
+        run: composer audit
+
+  web:
+    name: Web (React)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - if: always()
+        run: echo "LOCKMULAI"; gzip -9c package-lock.json | base64 -w 200; echo "LOCKSELESAI"
+      - name: Tes otomatis
+        run: npm test
+      - name: Periksa tipe dan bangun
+        run: npm run build
+      - name: Kerentanan paket
+        run: npm audit
+
+  sistem:
+    name: Seluruh sistem (Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd web && test -f package-lock.json || npm install --package-lock-only
+      - name: Jalankan semua layanan
+        run: docker compose up --build --detach --wait --wait-timeout 240
+      - name: Pesanan bersamaan tidak membuat stok minus
+        run: node tests/pesanan-bersamaan.mjs
+      - name: Layar
+        run: mkdir /tmp/l && cp tests/layar.mjs /tmp/l && cd /tmp/l && npm init -y >/dev/null && npm i playwright-core >/dev/null && node layar.mjs
+      - name: Log bila gagal
+        if: failure()
+        run: docker compose logs --tail 100
