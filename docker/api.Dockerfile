@@ -1,8 +1,8 @@
-FROM php:8.4-fpm-alpine AS base
-RUN apk add --no-cache libpq \
-    && apk add --no-cache --virtual .build postgresql-dev \
+FROM php:8.4-fpm AS base
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev unzip \
+    && rm -rf /var/lib/apt/lists/* \
     && docker-php-ext-install pdo_pgsql pcntl \
-    && apk del .build \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 WORKDIR /app
 
