@@ -29,7 +29,7 @@ export function App() {
     <div className="shell">
       <a className="skip" href="#isi">Langsung ke isi</a>
       <aside>
-        <p className="brand">Inventaris<br />&amp; Pesanan</p>
+        <p className="brand">Inventaris <br />&amp; Pesanan</p>
         <nav aria-label="Menu utama">
           {MENU.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>)}
         </nav>

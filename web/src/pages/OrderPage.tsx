@@ -44,18 +44,18 @@ export function OrderPage() {
           <h2 id="barang">Barang</h2>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Produk</th><th className="num">Jumlah</th><th className="num">Harga</th><th className="num">Subtotal</th></tr></thead>
+              <thead><tr><th>Produk</th><th className="num">Jumlah</th><th className="num wide-only">Harga</th><th className="num">Subtotal</th></tr></thead>
               <tbody>
                 {order.items.map((item) => (
                   <tr key={item.product.id}>
                     <td><Link to={`/produk/${item.product.id}`}>{item.product.name}</Link><Sku>{item.product.sku}</Sku></td>
                     <td className="num">{angka(item.quantity)} {item.product.unit}</td>
-                    <td className="num">{rupiah(item.unit_price)}</td>
+                    <td className="num wide-only">{rupiah(item.unit_price)}</td>
                     <td className="num">{rupiah(item.subtotal)}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr><th colSpan={3}>Total</th><td className="num"><strong>{rupiah(order.total)}</strong></td></tr></tfoot>
+              <tfoot><tr><th>Total</th><td /><td className="wide-only" /><td className="num"><strong>{rupiah(order.total)}</strong></td></tr></tfoot>
             </table>
           </div>
         </section>

@@ -61,5 +61,6 @@ class ProductTest extends TestCase
         $ids = collect($this->getJson('/api/products?low_stock=1')->assertOk()->json('data'))->pluck('id')->sort()->values()->all();
         $this->assertSame([$low->id, $empty->id], $ids);
         $this->getJson('/api/dashboard')->assertOk()->assertJsonPath('low_stock_count', 2);
+        $this->getJson("/api/products?search={$enough->sku}&warehouse_id={$b->id}")->assertJsonPath('data.0.available', 3);
     }
 }

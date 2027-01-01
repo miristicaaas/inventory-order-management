@@ -1,0 +1,344 @@
+openapi: 3.1.0
+info:
+  title: Inventory & Order Management API
+  version: 1.0.0
+  description: |
+    Autentikasi memakai cookie sesi. Panggil `GET /session` lebih dulu untuk memperoleh cookie `XSRF-TOKEN`,
+    lalu kirim nilainya di header `X-XSRF-TOKEN` pada setiap permintaan POST dan PUT.
+  license: { name: MIT, identifier: MIT }
+servers:
+  - url: http://localhost:8080/api
+security:
+  - sesi: []
+tags:
+  - name: Akun
+  - name: Produk
+  - name: Stok
+  - name: Pesanan
+  - name: Laporan
+paths:
+  /health:
+    get:
+      tags: [Akun]
+      summary: Memeriksa apakah API berjalan
+      security: []
+      responses:
+        '200': { description: Berjalan }
+  /session:
+    get:
+      tags: [Akun]
+      summary: Pengguna yang sedang masuk, atau null
+      security: []
+      responses:
+        '200':
+          description: Sesi saat ini
+          content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } }
+  /login:
+    post:
+      tags: [Akun]
+      summary: Masuk
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Berhasil masuk
+          content: { application/json: { schema: { $ref: '#/components/schemas/Session' } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { description: Terlalu banyak percobaan }
+  /logout:
+    post:
+      tags: [Akun]
+      summary: Keluar
+      responses:
+        '200': { description: Berhasil keluar }
+  /dashboard:
+    get:
+      tags: [Laporan]
+      summary: Ringkasan stok dan pesanan
+      responses:
+        '200': { description: Ringkasan }
+  /products:
+    get:
+      tags: [Produk]
+      summary: Daftar produk beserta jumlah stoknya
+      parameters:
+        - { name: search, in: query, schema: { type: string }, description: Nama atau SKU }
+        - { name: low_stock, in: query, schema: { type: boolean } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: warehouse_id, in: query, schema: { type: integer }, description: Hitung stok dari satu gudang saja }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200':
+          description: Satu halaman produk
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Product' } }
+                  meta: { $ref: '#/components/schemas/Meta' }
+    post:
+      tags: [Produk]
+      summary: Menambah produk (admin)
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '201': { description: Produk dibuat }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /products/{product}:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Produk]
+      summary: Satu produk
+      responses:
+        '200': { description: Produk }
+        '404': { description: Tidak ditemukan }
+    put:
+      tags: [Produk]
+      summary: Mengubah atau menonaktifkan produk (admin)
+      requestBody: { $ref: '#/components/requestBodies/Product' }
+      responses:
+        '200': { description: Produk diubah }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /warehouses:
+    get:
+      tags: [Stok]
+      summary: Daftar gudang
+      responses:
+        '200': { description: Daftar gudang }
+  /stocks:
+    get:
+      tags: [Stok]
+      summary: Stok satu produk di setiap gudang
+      parameters:
+        - { name: product_id, in: query, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Stok per gudang }
+  /stock-movements:
+    get:
+      tags: [Stok]
+      summary: Riwayat stok, terbaru lebih dulu
+      parameters:
+        - { name: product_id, in: query, schema: { type: integer } }
+        - { name: warehouse_id, in: query, schema: { type: integer } }
+        - { name: type, in: query, schema: { enum: [receipt, adjustment, shipment] } }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: Satu halaman riwayat }
+  /stock-receipts:
+    post:
+      tags: [Stok]
+      summary: Mencatat barang masuk (admin, petugas gudang)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, warehouse_id, quantity]
+              properties:
+                product_id: { type: integer }
+                warehouse_id: { type: integer }
+                quantity: { type: integer, minimum: 1 }
+                note: { type: [string, 'null'] }
+      responses:
+        '201': { description: Mutasi tercatat }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /stock-adjustments:
+    post:
+      tags: [Stok]
+      summary: Menyamakan catatan dengan hasil hitung fisik (admin, petugas gudang)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_id, warehouse_id, counted, note]
+              properties:
+                product_id: { type: integer }
+                warehouse_id: { type: integer }
+                counted: { type: integer, minimum: 0 }
+                note: { type: string, description: Alasan penyesuaian }
+      responses:
+        '201': { description: Mutasi tercatat }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /orders:
+    get:
+      tags: [Pesanan]
+      summary: Daftar pesanan
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: search, in: query, schema: { type: string }, description: Nomor atau nama pelanggan }
+        - { $ref: '#/components/parameters/Page' }
+      responses:
+        '200': { description: Satu halaman pesanan }
+    post:
+      tags: [Pesanan]
+      summary: Membuat draf pesanan (admin, penjualan)
+      requestBody: { $ref: '#/components/requestBodies/Order' }
+      responses:
+        '201': { description: Draf dibuat }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /orders/{order}:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Pesanan]
+      summary: Rincian pesanan, jejak proses, dan tindakan yang diizinkan
+      responses:
+        '200': { description: Pesanan }
+    put:
+      tags: [Pesanan]
+      summary: Mengubah draf
+      requestBody: { $ref: '#/components/requestBodies/Order' }
+      responses:
+        '200': { description: Draf diubah }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /orders/{order}/{action}:
+    post:
+      tags: [Pesanan]
+      summary: Memindahkan pesanan ke tahap berikutnya atau membatalkannya
+      parameters:
+        - { name: order, in: path, required: true, schema: { type: integer } }
+        - { name: action, in: path, required: true, schema: { enum: [approve, ship, complete, cancel] } }
+      responses:
+        '200': { description: Status berubah }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /exports:
+    get:
+      tags: [Laporan]
+      summary: 20 laporan terakhir milik pengguna
+      responses:
+        '200': { description: Daftar laporan }
+    post:
+      tags: [Laporan]
+      summary: Meminta laporan CSV baru
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { enum: [stocks, orders, movements] }
+      responses:
+        '202': { description: Permintaan diterima dan diproses worker }
+  /exports/{export}/download:
+    get:
+      tags: [Laporan]
+      summary: Mengunduh laporan yang sudah siap
+      parameters:
+        - { name: export, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Berkas CSV, content: { text/csv: {} } }
+        '404': { description: Belum siap, atau milik pengguna lain }
+components:
+  securitySchemes:
+    sesi: { type: apiKey, in: cookie, name: inventaris-dan-pesanan-session }
+  parameters:
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+  requestBodies:
+    Product:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [sku, name, unit, price, reorder_level]
+            properties:
+              sku: { type: string, maxLength: 40, pattern: '^[A-Z0-9][A-Z0-9-]*$' }
+              name: { type: string, maxLength: 150 }
+              unit: { type: string, maxLength: 20 }
+              price: { type: integer, minimum: 0, description: Rupiah }
+              reorder_level: { type: integer, minimum: 0 }
+              is_active: { type: boolean }
+    Order:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [customer_name, warehouse_id, items]
+            properties:
+              customer_name: { type: string, maxLength: 150 }
+              warehouse_id: { type: integer }
+              note: { type: [string, 'null'], maxLength: 1000 }
+              items:
+                type: array
+                minItems: 1
+                maxItems: 50
+                items:
+                  type: object
+                  required: [product_id, quantity]
+                  properties:
+                    product_id: { type: integer }
+                    quantity: { type: integer, minimum: 1 }
+  responses:
+    Forbidden: { description: Peran tidak memiliki akses }
+    Invalid:
+      description: Isian tidak valid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              errors: { type: object, additionalProperties: { type: array, items: { type: string } } }
+    Conflict:
+      description: Bertentangan dengan keadaan data, misalnya stok kurang atau status sudah berubah
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              message: { type: string }
+              details: { type: array, items: { type: object } }
+  schemas:
+    OrderStatus: { enum: [draft, approved, shipped, completed, cancelled] }
+    Session:
+      type: object
+      properties:
+        user:
+          type: [object, 'null']
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            email: { type: string }
+            role: { enum: [admin, warehouse, sales] }
+    Product:
+      type: object
+      properties:
+        id: { type: integer }
+        sku: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        price: { type: integer }
+        reorder_level: { type: integer }
+        is_active: { type: boolean }
+        on_hand: { type: integer }
+        available: { type: integer }
+    Meta:
+      type: object
+      properties:
+        current_page: { type: integer }
+        last_page: { type: integer }
+        total: { type: integer }

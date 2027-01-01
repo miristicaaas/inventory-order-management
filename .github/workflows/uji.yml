@@ -79,10 +79,10 @@ jobs:
       - run: cd web && test -f package-lock.json || npm install --package-lock-only
       - name: Jalankan semua layanan
         run: docker compose up --build --detach --wait --wait-timeout 240
-      - name: Pesanan bersamaan tidak membuat stok minus
-        run: node tests/pesanan-bersamaan.mjs
       - name: Layar
         run: mkdir /tmp/l && cp tests/layar.mjs /tmp/l && cd /tmp/l && npm init -y >/dev/null && npm i playwright-core >/dev/null && node layar.mjs
+      - name: Pesanan bersamaan tidak membuat stok minus
+        run: node tests/pesanan-bersamaan.mjs
       - name: Log bila gagal
         if: failure()
         run: docker compose logs --tail 100

@@ -23,6 +23,7 @@ function OrderForm({ warehouses, order }: { warehouses: Warehouse[]; order?: Ord
   const navigate = useNavigate();
   const client = useQueryClient();
   const [lines, setLines] = useState<Line[]>(order?.items.map((item) => ({ product: { ...item.product, price: item.unit_price }, quantity: item.quantity })) ?? []);
+  const [warehouseId, setWarehouseId] = useState(order?.warehouse.id ?? warehouses[0]?.id ?? 0);
   const save = useMutation({
     mutationFn: (body: object) => order ? put<Single<Order>>(`orders/${order.id}`, body) : post<Single<Order>>('orders', body),
     onSuccess: async ({ data }) => {
@@ -36,7 +37,7 @@ function OrderForm({ warehouses, order }: { warehouses: Warehouse[]; order?: Ord
     const form = new FormData(event.currentTarget);
     save.mutate({
       customer_name: String(form.get('customer_name')),
-      warehouse_id: Number(form.get('warehouse_id')),
+      warehouse_id: warehouseId,
       note: String(form.get('note')) || null,
       items: lines.map((line) => ({ product_id: line.product.id, quantity: line.quantity })),
     });
@@ -51,11 +52,11 @@ function OrderForm({ warehouses, order }: { warehouses: Warehouse[]; order?: Ord
       <form onSubmit={submit} className="panel order-form">
         <div className="row">
           <Field label="Nama pelanggan" name="customer_name" required maxLength={150} defaultValue={order?.customer_name} error={fieldError(save.error, 'customer_name')} />
-          <Select label="Gudang asal" name="warehouse_id" defaultValue={order?.warehouse.id} error={fieldError(save.error, 'warehouse_id')}>
+          <Select label="Gudang asal" name="warehouse_id" value={warehouseId} onChange={(e) => setWarehouseId(Number(e.target.value))} error={fieldError(save.error, 'warehouse_id')}>
             {warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>)}
           </Select>
         </div>
-        <ProductPicker chosen={lines.map((line) => line.product.id)} onPick={(product) => setLines((old) => [...old, { product, quantity: 1 }])} />
+        <ProductPicker warehouseId={warehouseId} chosen={lines.map((line) => line.product.id)} onPick={(product) => setLines((old) => [...old, { product, quantity: 1 }])} />
         {fieldError(save.error, 'items') && <p className="form-error" role="alert">{fieldError(save.error, 'items')}</p>}
         {lines.length > 0 && (
           <div className="table-wrap">
@@ -88,11 +89,11 @@ function OrderForm({ warehouses, order }: { warehouses: Warehouse[]; order?: Ord
   );
 }
 
-function ProductPicker({ chosen, onPick }: { chosen: number[]; onPick: (product: Product) => void }) {
+function ProductPicker({ warehouseId, chosen, onPick }: { warehouseId: number; chosen: number[]; onPick: (product: Product) => void }) {
   const [search, setSearch] = useState('');
   const query = useQuery({
-    queryKey: ['products', { picker: search }],
-    queryFn: () => get<Page<Product>>('products', { search, active: 1, per_page: 6 }),
+    queryKey: ['products', { picker: search, warehouseId }],
+    queryFn: () => get<Page<Product>>('products', { search, warehouse_id: warehouseId, active: 1, per_page: 6 }),
     enabled: search.trim().length >= 2,
   });
   const results = search.trim().length >= 2 ? query.data?.data.filter((product) => !chosen.includes(product.id)) : undefined;
@@ -107,7 +108,7 @@ function ProductPicker({ chosen, onPick }: { chosen: number[]; onPick: (product:
           {results.map((product) => (
             <li key={product.id}>
               <button type="button" onClick={() => { onPick(product); setSearch(''); }}>
-                <span>{product.name} <Sku>{product.sku}</Sku></span><span>{angka(product.available)} {product.unit} tersedia, {rupiah(product.price)}</span>
+                <span>{product.name} <Sku>{product.sku}</Sku></span><span>{angka(product.available)} {product.unit} di gudang ini, {rupiah(product.price)}</span>
               </button>
             </li>
           ))}

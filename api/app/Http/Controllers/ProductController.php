@@ -17,10 +17,11 @@ class ProductController extends Controller
             'search' => ['nullable', 'string', 'max:100'],
             'low_stock' => ['nullable', 'boolean'],
             'active' => ['nullable', 'boolean'],
+            'warehouse_id' => ['nullable', 'integer'],
             'per_page' => ['nullable', 'integer', 'between:1,100'],
         ]);
 
-        $products = Product::query()->withStockTotals()
+        $products = Product::query()->withStockTotals(isset($filters['warehouse_id']) ? (int) $filters['warehouse_id'] : null)
             ->search($filters['search'] ?? null)
             ->when($request->boolean('low_stock'), fn ($q) => $q->lowStock())
             ->when($request->boolean('active'), fn ($q) => $q->where('products.is_active', true))

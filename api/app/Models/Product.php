@@ -28,11 +28,12 @@ class Product extends Model
         return $this->hasMany(Stock::class);
     }
 
-    /** Menambahkan jumlah fisik dan jumlah tersedia dari semua gudang. */
-    public function scopeWithStockTotals(Builder $query): void
+    /** Menambahkan jumlah fisik dan jumlah tersedia, dari semua gudang atau satu gudang saja. */
+    public function scopeWithStockTotals(Builder $query, ?int $warehouseId = null): void
     {
         $totals = DB::table('stocks')
             ->select('product_id', DB::raw('SUM(on_hand) AS on_hand'), DB::raw('SUM(on_hand - reserved) AS available'))
+            ->when($warehouseId, fn ($q) => $q->where('warehouse_id', $warehouseId))
             ->groupBy('product_id');
 
         $query->leftJoinSub($totals, 'stock_totals', 'stock_totals.product_id', '=', 'products.id')

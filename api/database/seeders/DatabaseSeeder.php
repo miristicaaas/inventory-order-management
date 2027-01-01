@@ -51,8 +51,8 @@ class DatabaseSeeder extends Seeder
             $admin = $this->user('Admin Demo', 'admin@contoh.test', Role::Admin);
             $keeper = $this->user('Petugas Gudang Demo', 'gudang@contoh.test', Role::Warehouse);
             $sales = $this->user('Penjualan Demo', 'sales@contoh.test', Role::Sales);
-            $main = Warehouse::create(['code' => 'GD-UTM', 'name' => 'Gudang Utama']);
-            $branch = Warehouse::create(['code' => 'GD-CBG', 'name' => 'Gudang Cabang']);
+            $main = Warehouse::create(['code' => 'GD-01', 'name' => 'Gudang Utama']);
+            $branch = Warehouse::create(['code' => 'GD-02', 'name' => 'Gudang Cabang']);
 
             $ids = [];
             foreach (self::PRODUCTS as [$sku, $name, $unit, $price, $reorder, $quantity]) {
@@ -61,6 +61,8 @@ class DatabaseSeeder extends Seeder
                 $stock->receive($product->id, $branch->id, max(4, intdiv($quantity, 5)), $keeper, 'Stok awal');
                 $ids[] = $product->id;
             }
+
+            DB::table('stock_movements')->update(['created_at' => now()->subDays(15)]);
 
             // 18 pesanan dalam 14 hari terakhir: sebagian besar selesai, sisanya masih berjalan.
             for ($i = 0; $i < 18; $i++) {

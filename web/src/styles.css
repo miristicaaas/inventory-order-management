@@ -41,7 +41,7 @@ main { padding: 2rem 2.5rem 4rem; max-width: 76rem; width: 100%; }
 .count { background: var(--amber-bg); color: var(--amber-ink); padding: .1rem .5rem; border-radius: 3px; font-variant-numeric: tabular-nums; }
 
 .sku { display: inline-block; font: 600 .74rem/1.5 var(--mono); background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--ink); padding: 0 .4rem; white-space: nowrap; }
-td .sku, .low-list .sku { display: table; margin-top: .25rem; }
+td .sku, .low-list .sku { display: block; width: fit-content; margin-top: .25rem; }
 
 .table-wrap { overflow-x: auto; }
 main > .table-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
@@ -62,7 +62,7 @@ tbody tr:last-child td { border-bottom: 0; } tfoot th, tfoot td { border-top: 2p
 
 .chart { margin: 0; } .chart figcaption { color: var(--soft); margin-bottom: 1rem; } .chart figcaption strong { color: var(--ink); font-size: 1.4rem; }
 .chart ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
-.chart li { display: grid; grid-template-rows: 10rem 1.4rem; align-items: end; min-width: 0; } .chart small { white-space: nowrap; font-size: .75rem; }
+.chart li { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 10rem 1.4rem; align-items: end; min-width: 0; } .chart small { white-space: nowrap; font-size: .75rem; }
 .bar { display: block; background: var(--green); border-radius: 2px 2px 0 0; position: relative; } .bar:hover { background: var(--green-dark); }
 .bar:hover::after, .bar:focus-visible::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; background: var(--ink); color: #fff; font-size: .8rem; padding: .25rem .6rem; border-radius: 3px; white-space: nowrap; z-index: 2; }
 .chart li:nth-child(-n+3) .bar::after { left: 0; translate: 0 0; } .chart li:nth-last-child(-n+3) .bar::after { left: auto; right: 0; translate: 0 0; }
@@ -96,4 +96,4 @@ dialog { border: 0; border-radius: 6px; padding: 1.5rem; width: min(34rem, calc(
   .account { margin: 0; display: flex; align-items: center; gap: .6rem; padding: 0; } .account button { margin: 0 0 0 auto; }
   main { padding: 1.25rem 1rem 3rem; } .split, .split.wide-left { grid-template-columns: minmax(0, 1fr); gap: 0; } .pipeline { gap: .5rem; } .stage { padding: .7rem; } .stage small { display: none; }
 }
-@media (max-width: 480px) { .row { grid-template-columns: 1fr; gap: 0; } th, td { padding: .6rem; } .rail li { font-size: .8rem; } }
+@media (max-width: 480px) { .wide-only { display: none; } .row { grid-template-columns: 1fr; gap: 0; } th, td { padding: .6rem; } .rail li { font-size: .8rem; } }

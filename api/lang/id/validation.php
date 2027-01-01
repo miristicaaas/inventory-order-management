@@ -28,7 +28,7 @@ return [
     ],
     'attributes' => [
         'email' => 'email', 'password' => 'kata sandi', 'name' => 'nama', 'role' => 'peran',
-        'sku' => 'SKU', 'unit' => 'satuan', 'price' => 'harga', 'reorder_level' => 'batas stok menipis',
+        'code' => 'kode', 'sku' => 'SKU', 'unit' => 'satuan', 'price' => 'harga', 'reorder_level' => 'batas stok menipis',
         'quantity' => 'jumlah', 'counted' => 'hasil hitung', 'note' => 'catatan',
         'product_id' => 'produk', 'warehouse_id' => 'gudang', 'customer_name' => 'nama pelanggan',
         'items' => 'daftar barang', 'items.*.product_id' => 'produk', 'items.*.quantity' => 'jumlah', 'type' => 'jenis',
