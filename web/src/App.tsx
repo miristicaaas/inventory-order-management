@@ -11,6 +11,7 @@ import { OrdersPage } from './pages/OrdersPage';
 import { ProductPage } from './pages/ProductPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { useUser } from './session';
+import { setSession } from './sessionCache';
 
 const MENU = [
   ['/', 'Dashboard'], ['/pesanan', 'Pesanan'], ['/produk', 'Produk'], ['/mutasi', 'Riwayat stok'], ['/laporan', 'Laporan'],
@@ -21,7 +22,7 @@ export function App() {
   const client = useQueryClient();
   const logout = useMutation({
     mutationFn: () => post('logout'),
-    onSuccess: () => { client.clear(); client.setQueryData(['session'], { user: null }); },
+    onSuccess: () => setSession(client, null),
   });
 
   return (

@@ -2,13 +2,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, type FormEvent } from 'react';
 import { post } from '../api';
 import { Field, fieldError, FormError } from '../components';
+import { setSession } from '../sessionCache';
 import type { User } from '../types';
 
 export function Login() {
   const client = useQueryClient();
   const login = useMutation({
     mutationFn: (body: { email: string; password: string }) => post<{ user: User }>('login', body),
-    onSuccess: (data) => { client.clear(); client.setQueryData(['session'], data); },
+    onSuccess: ({ user }) => setSession(client, user),
   });
   useEffect(() => { document.title = 'Masuk · Inventaris dan Pesanan'; }, []);
 
